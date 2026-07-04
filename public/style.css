@@ -1,0 +1,194 @@
+:root {
+  --bg:           #0f0f1a;
+  --surface:      #1a1a2e;
+  --cell-bg:      #16213e;
+  --cell-hover:   #1e2d52;
+  --border:       #2e2e50;
+  --text:         #e8e8f0;
+  --muted:        #7878a0;
+  --x-color:      #4f9eff;
+  --x-dim:        rgba(79, 158, 255, 0.42);
+  --o-color:      #ff4d6d;
+  --o-dim:        rgba(255, 77, 109, 0.42);
+  --accent:       #4f9eff;
+  --accent-hover: #2b80ff;
+  --cell-size:    clamp(80px, 26vw, 100px);
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: 'Segoe UI', system-ui, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(16px, 4vw, 32px);
+  padding: 16px;
+}
+
+h1 {
+  font-size: clamp(1.5rem, 5vw, 2.2rem);
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text);
+}
+
+/* ── Status ───────────────────────────────────────── */
+
+#status {
+  font-size: clamp(0.9rem, 3vw, 1.05rem);
+  color: var(--muted);
+  min-height: 1.5em;
+  text-align: center;
+  letter-spacing: 0.03em;
+  transition: color 0.3s;
+}
+
+/* My turn: symbol color + pulse */
+#status[data-state="turn-x-mine"] { color: var(--x-color); animation: status-pulse 1.4s ease-in-out infinite; }
+#status[data-state="turn-o-mine"] { color: var(--o-color); animation: status-pulse 1.4s ease-in-out infinite; }
+
+/* Opponent's turn: same hue but dimmed, no pulse */
+#status[data-state="turn-x-opp"] { color: var(--x-dim); }
+#status[data-state="turn-o-opp"] { color: var(--o-dim); }
+
+@keyframes status-pulse {
+  0%, 100% { opacity: 1;    }
+  50%       { opacity: 0.4; }
+}
+
+/* ── Board ────────────────────────────────────────── */
+
+#board {
+  display: grid;
+  grid-template-columns: repeat(3, var(--cell-size));
+  grid-template-rows:    repeat(3, var(--cell-size));
+  background: var(--border);
+  gap: 3px;
+  border: 3px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+}
+
+/* ── Cells ────────────────────────────────────────── */
+
+.cell {
+  background: var(--cell-bg);
+  border: none;
+  font-size: clamp(2rem, 6.5vw, 2.6rem);
+  font-weight: 800;
+  color: var(--text);
+  cursor: pointer;
+  transition: background 0.15s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.cell:hover:not(:disabled) {
+  background: var(--cell-hover);
+}
+
+.cell:disabled {
+  cursor: default;
+}
+
+/* Symbol colours */
+.cell.x { color: var(--x-color); }
+.cell.o { color: var(--o-color); }
+
+/* Pop-in when a symbol lands */
+@keyframes pop {
+  0%   { transform: scale(0.3); opacity: 0; }
+  60%  { transform: scale(1.1);             }
+  100% { transform: scale(1);   opacity: 1; }
+}
+
+.cell.x,
+.cell.o {
+  animation: pop 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275) both;
+}
+
+/* Winning cells — more specific selector overrides pop */
+.cell.x.win { animation: win-glow-x 0.9s ease-in-out infinite alternate; }
+.cell.o.win { animation: win-glow-o 0.9s ease-in-out infinite alternate; }
+
+@keyframes win-glow-x {
+  from { background: rgba(79, 158, 255, 0.14); }
+  to   { background: rgba(79, 158, 255, 0.38); }
+}
+
+@keyframes win-glow-o {
+  from { background: rgba(255, 77, 109, 0.14); }
+  to   { background: rgba(255, 77, 109, 0.38); }
+}
+
+/* ── Buttons ──────────────────────────────────────── */
+
+#find-game-btn,
+#play-again-btn {
+  min-width: 160px;
+  padding: 12px 36px;
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  border: none;
+  border-radius: 8px;
+  background: var(--accent);
+  color: #fff;
+  cursor: pointer;
+  position: relative;
+  overflow: hidden;
+  transition: background 0.15s, transform 0.1s, box-shadow 0.15s;
+  box-shadow: 0 4px 16px rgba(79, 158, 255, 0.35);
+}
+
+#find-game-btn:hover:not(:disabled),
+#play-again-btn:hover:not(:disabled) {
+  background: var(--accent-hover);
+  transform: translateY(-1px);
+  box-shadow: 0 6px 20px rgba(79, 158, 255, 0.5);
+}
+
+#find-game-btn:active:not(:disabled),
+#play-again-btn:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+/* Loading / searching state */
+#find-game-btn.loading,
+#play-again-btn.loading {
+  color: transparent;
+  pointer-events: none;
+  opacity: 0.72;
+}
+
+#find-game-btn.loading::after,
+#play-again-btn.loading::after {
+  content: '';
+  position: absolute;
+  width: 1.1em;
+  height: 1.1em;
+  border: 2px solid rgba(255, 255, 255, 0.3);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: btn-spin 0.65s linear infinite;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+}
+
+@keyframes btn-spin {
+  to { transform: translate(-50%, -50%) rotate(360deg); }
+}
